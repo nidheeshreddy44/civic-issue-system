@@ -1,0 +1,1 @@
+JwtService is provided in app module by the AuthService dependency; see app.module.ts. If Nest reports dependency resolution errors, add JwtService to providers.

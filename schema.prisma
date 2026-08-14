@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CITIZEN
+  ADMIN
+}
+
+enum IssueStatus {
+  REPORTED
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum IssueCategory {
+  POTHOLE
+  BROKEN_STREETLIGHT
+  GARBAGE
+  WATER_LEAK
+  DRAINAGE
+  ROAD_DAMAGE
+  TRAFFIC_SIGNAL
+  ILLEGAL_DUMPING
+  OTHER
+}
+
+model User {
+  id            Int                  @id @default(autoincrement())
+  username      String               @unique
+  fullName      String
+  email         String               @unique
+  phone         String
+  password      String
+  role          Role                 @default(CITIZEN)
+  issues        Issue[]
+  chatMessages  ChatMessage[]
+  statusChanges IssueStatusHistory[]
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+}
+
+model Issue {
+  id             Int                  @id @default(autoincrement())
+  title          String
+  description    String               @db.Text
+  imageUrl       String?
+  latitude       Decimal?             @db.Decimal(10, 7)
+  longitude      Decimal?             @db.Decimal(10, 7)
+  locationText   String?
+  aiCategory     IssueCategory        @default(OTHER)
+  aiSeverity     Severity             @default(MEDIUM)
+  aiConfidence   Float?
+  aiReason       String?              @db.Text
+  status         IssueStatus          @default(REPORTED)
+  reporterId     Int
+  reporter       User                 @relation(fields: [reporterId], references: [id])
+  statusHistory  IssueStatusHistory[]
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  @@index([status])
+  @@index([aiCategory])
+  @@index([reporterId])
+}
+
+model IssueStatusHistory {
+  id          Int         @id @default(autoincrement())
+  issueId     Int
+  issue       Issue       @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  oldStatus   IssueStatus?
+  newStatus   IssueStatus
+  changedById Int
+  changedBy   User        @relation(fields: [changedById], references: [id])
+  createdAt   DateTime    @default(now())
+
+  @@index([issueId])
+}
+
+model ChatMessage {
+  id        Int      @id @default(autoincrement())
+  userId    Int?
+  user      User?    @relation(fields: [userId], references: [id])
+  role      String
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
